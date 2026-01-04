@@ -91,6 +91,30 @@ export default function App() {
       console.error('Error fetching types:', error);
     }
   };
+  
+  const fetchPartners = async () => {
+    try {
+      const res = await fetch('/api/partners');
+      const data = await res.json();
+      if (data.success) {
+        setPartners(data.partners);
+      }
+    } catch (error) {
+      console.error('Error fetching partners:', error);
+    }
+  };
+  
+  const fetchDataMetrics = async () => {
+    try {
+      const res = await fetch('/api/data-sources');
+      const data = await res.json();
+      if (data.success) {
+        setDataMetrics(data.metrics);
+      }
+    } catch (error) {
+      console.error('Error fetching data metrics:', error);
+    }
+  };
 
   const fetchOffices = async () => {
     setLoading(true);
