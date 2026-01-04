@@ -642,13 +642,24 @@ export default function App() {
                 >
                   <CardHeader>
                     <div className="flex items-start justify-between">
-                      <div className="flex items-start gap-3">
+                      <div className="flex items-start gap-3 flex-1">
                         <div className="mt-1">
                           {getOfficeIcon(office.type)}
                         </div>
-                        <div>
-                          <CardTitle className="text-lg">{office.name}</CardTitle>
+                        <div className="flex-1">
+                          <div className="flex items-center gap-2">
+                            <CardTitle className="text-lg">{office.name}</CardTitle>
+                            {office.verified && (
+                              <ShieldCheck className="h-5 w-5 text-green-600" title={`Verified by ${office.verified_by}`} />
+                            )}
+                          </div>
                           <CardDescription>{office.type}</CardDescription>
+                          {office.verified && (
+                            <p className="text-xs text-green-600 mt-1 flex items-center gap-1">
+                              <CheckCircle className="h-3 w-3" />
+                              Verified by {office.verified_by}
+                            </p>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -662,6 +673,12 @@ export default function App() {
                       <div className="flex items-center gap-2">
                         <Badge variant="outline">{office.city}</Badge>
                         <Badge variant="outline">{office.state}</Badge>
+                        {office.verified && (
+                          <Badge className="bg-green-100 text-green-800 border-green-200">
+                            <ShieldCheck className="h-3 w-3 mr-1" />
+                            Verified
+                          </Badge>
+                        )}
                       </div>
                     </div>
                     <Button className="w-full mt-4" variant="outline">
