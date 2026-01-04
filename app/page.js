@@ -242,6 +242,32 @@ export default function App() {
       alert('Failed to delete office.');
     }
   };
+  
+  const handleVerifyOffice = async (officeId, verifiedBy) => {
+    try {
+      const res = await fetch(`/api/offices/${officeId}/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ verified_by: verifiedBy })
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        alert('Office verified successfully!');
+        fetchOffices();
+        if (selectedOffice?.id === officeId) {
+          const updatedOffice = await fetch(`/api/offices/${officeId}`).then(r => r.json());
+          if (updatedOffice.success) {
+            setSelectedOffice(updatedOffice.office);
+          }
+        }
+        setVerifyOfficeId(null);
+      }
+    } catch (error) {
+      console.error('Error verifying office:', error);
+      alert('Failed to verify office.');
+    }
+  };
 
   const getCrowdColor = (level) => {
     switch(level) {
