@@ -712,23 +712,58 @@ export default function App() {
           <Card className="mb-6">
             <CardHeader>
               <div className="flex items-start justify-between">
-                <div className="flex items-start gap-4">
+                <div className="flex items-start gap-4 flex-1">
                   <div className="bg-blue-100 p-3 rounded-lg">
                     {getOfficeIcon(selectedOffice.type)}
                   </div>
-                  <div>
-                    <CardTitle className="text-2xl">{selectedOffice.name}</CardTitle>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <CardTitle className="text-2xl">{selectedOffice.name}</CardTitle>
+                      {selectedOffice.verified && (
+                        <ShieldCheck className="h-6 w-6 text-green-600" title={`Verified by ${selectedOffice.verified_by}`} />
+                      )}
+                    </div>
                     <CardDescription className="text-base mt-1">{selectedOffice.type}</CardDescription>
+                    {selectedOffice.verified && (
+                      <div className="mt-2 p-3 bg-green-50 border border-green-200 rounded-lg">
+                        <div className="flex items-center gap-2 text-green-800 font-medium">
+                          <ShieldCheck className="h-4 w-4" />
+                          <span>Government Verified Office</span>
+                        </div>
+                        <p className="text-sm text-green-700 mt-1">
+                          Verified by {selectedOffice.verified_by}
+                          {selectedOffice.government_id && ` • ID: ${selectedOffice.government_id}`}
+                        </p>
+                        {selectedOffice.official_contact && (
+                          <div className="mt-2 text-xs text-green-700">
+                            {selectedOffice.official_contact.phone && <div>📞 {selectedOffice.official_contact.phone}</div>}
+                            {selectedOffice.official_contact.email && <div>✉️ {selectedOffice.official_contact.email}</div>}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
                 {isAdmin && (
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => handleDeleteOffice(selectedOffice.id)}
-                  >
-                    Delete
-                  </Button>
+                  <div className="flex gap-2">
+                    {!selectedOffice.verified && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setVerifyOfficeId(selectedOffice.id)}
+                      >
+                        <ShieldCheck className="mr-2 h-4 w-4" />
+                        Verify
+                      </Button>
+                    )}
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={() => handleDeleteOffice(selectedOffice.id)}
+                    >
+                      Delete
+                    </Button>
+                  </div>
                 )}
               </div>
             </CardHeader>
@@ -741,6 +776,31 @@ export default function App() {
               </div>
             </CardContent>
           </Card>
+          
+          {/* Verification Dialog */}
+          {verifyOfficeId && (
+            <Dialog open={!!verifyOfficeId} onOpenChange={() => setVerifyOfficeId(null)}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Verify Office</DialogTitle>
+                  <DialogDescription>Select the government partner verifying this office</DialogDescription>
+                </DialogHeader>
+                <div className="space-y-4">
+                  {partners.map(partner => (
+                    <Button
+                      key={partner.id}
+                      variant="outline"
+                      className="w-full justify-start"
+                      onClick={() => handleVerifyOffice(verifyOfficeId, partner.name)}
+                    >
+                      <ShieldCheck className="mr-2 h-4 w-4" />
+                      {partner.name} - {partner.department}
+                    </Button>
+                  ))}
+                </div>
+              </DialogContent>
+            </Dialog>
+          )}
 
           {/* Crowd Status */}
           <Card className="mb-6">
