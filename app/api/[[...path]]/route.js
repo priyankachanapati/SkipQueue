@@ -27,30 +27,30 @@ const SAMPLE_OFFICES = [
   { id: uuidv4(), name: 'Aadhaar Seva Kendra - Connaught Place', type: 'Aadhaar Center', address: 'Block A, Connaught Place', city: 'Delhi', state: 'Delhi', verified: false, created_at: new Date() },
   { id: uuidv4(), name: 'Passport Seva Kendra - Dwarka', type: 'Passport Seva Kendra', address: 'Sector 10, Dwarka', city: 'Delhi', state: 'Delhi', verified: true, verified_by: 'Ministry of External Affairs', verified_at: new Date(), government_id: 'PSK-DL-001', official_contact: { phone: '011-9876543', email: 'dwarka.psk@mea.gov.in' }, created_at: new Date() },
   
-  // Mumbai
-  { id: uuidv4(), name: 'Mumbai RTO - Andheri', type: 'RTO', address: 'Andheri East', city: 'Mumbai', state: 'Maharashtra', created_at: new Date() },
-  { id: uuidv4(), name: 'Aadhaar Center - Bandra', type: 'Aadhaar Center', address: 'Bandra West, Near Station', city: 'Mumbai', state: 'Maharashtra', created_at: new Date() },
-  { id: uuidv4(), name: 'Passport Seva Kendra - BKC', type: 'Passport Seva Kendra', address: 'Bandra Kurla Complex', city: 'Mumbai', state: 'Maharashtra', created_at: new Date() },
+  // Mumbai - Some verified
+  { id: uuidv4(), name: 'Mumbai RTO - Andheri', type: 'RTO', address: 'Andheri East', city: 'Mumbai', state: 'Maharashtra', verified: true, verified_by: 'Maharashtra Transport', verified_at: new Date(), government_id: 'MH-RTO-002', created_at: new Date() },
+  { id: uuidv4(), name: 'Aadhaar Center - Bandra', type: 'Aadhaar Center', address: 'Bandra West, Near Station', city: 'Mumbai', state: 'Maharashtra', verified: false, created_at: new Date() },
+  { id: uuidv4(), name: 'Passport Seva Kendra - BKC', type: 'Passport Seva Kendra', address: 'Bandra Kurla Complex', city: 'Mumbai', state: 'Maharashtra', verified: true, verified_by: 'Ministry of External Affairs', verified_at: new Date(), government_id: 'PSK-MH-001', created_at: new Date() },
   
   // Bangalore
-  { id: uuidv4(), name: 'Bangalore RTO - Yeshwanthpur', type: 'RTO', address: 'Yeshwanthpur', city: 'Bangalore', state: 'Karnataka', created_at: new Date() },
-  { id: uuidv4(), name: 'Aadhaar Center - Koramangala', type: 'Aadhaar Center', address: '5th Block, Koramangala', city: 'Bangalore', state: 'Karnataka', created_at: new Date() },
-  { id: uuidv4(), name: 'Passport Seva Kendra - Marathahalli', type: 'Passport Seva Kendra', address: 'Marathahalli Outer Ring Road', city: 'Bangalore', state: 'Karnataka', created_at: new Date() },
+  { id: uuidv4(), name: 'Bangalore RTO - Yeshwanthpur', type: 'RTO', address: 'Yeshwanthpur', city: 'Bangalore', state: 'Karnataka', verified: false, created_at: new Date() },
+  { id: uuidv4(), name: 'Aadhaar Center - Koramangala', type: 'Aadhaar Center', address: '5th Block, Koramangala', city: 'Bangalore', state: 'Karnataka', verified: false, created_at: new Date() },
+  { id: uuidv4(), name: 'Passport Seva Kendra - Marathahalli', type: 'Passport Seva Kendra', address: 'Marathahalli Outer Ring Road', city: 'Bangalore', state: 'Karnataka', verified: true, verified_by: 'Ministry of External Affairs', verified_at: new Date(), government_id: 'PSK-KA-001', created_at: new Date() },
   
   // Chennai
-  { id: uuidv4(), name: 'Chennai RTO - Anna Nagar', type: 'RTO', address: 'Anna Nagar West', city: 'Chennai', state: 'Tamil Nadu', created_at: new Date() },
-  { id: uuidv4(), name: 'Aadhaar Center - T Nagar', type: 'Aadhaar Center', address: 'T Nagar Main Road', city: 'Chennai', state: 'Tamil Nadu', created_at: new Date() },
-  { id: uuidv4(), name: 'Passport Seva Kendra - Nungambakkam', type: 'Passport Seva Kendra', address: 'Nungambakkam High Road', city: 'Chennai', state: 'Tamil Nadu', created_at: new Date() },
+  { id: uuidv4(), name: 'Chennai RTO - Anna Nagar', type: 'RTO', address: 'Anna Nagar West', city: 'Chennai', state: 'Tamil Nadu', verified: true, verified_by: 'Tamil Nadu Transport', verified_at: new Date(), government_id: 'TN-RTO-001', created_at: new Date() },
+  { id: uuidv4(), name: 'Aadhaar Center - T Nagar', type: 'Aadhaar Center', address: 'T Nagar Main Road', city: 'Chennai', state: 'Tamil Nadu', verified: false, created_at: new Date() },
+  { id: uuidv4(), name: 'Passport Seva Kendra - Nungambakkam', type: 'Passport Seva Kendra', address: 'Nungambakkam High Road', city: 'Chennai', state: 'Tamil Nadu', verified: false, created_at: new Date() },
   
   // Hyderabad
-  { id: uuidv4(), name: 'Hyderabad RTO - Khairatabad', type: 'RTO', address: 'Khairatabad', city: 'Hyderabad', state: 'Telangana', created_at: new Date() },
-  { id: uuidv4(), name: 'Aadhaar Center - KPHB', type: 'Aadhaar Center', address: 'Kukatpally Housing Board', city: 'Hyderabad', state: 'Telangana', created_at: new Date() },
-  { id: uuidv4(), name: 'Passport Seva Kendra - Begumpet', type: 'Passport Seva Kendra', address: 'Prakash Nagar, Begumpet', city: 'Hyderabad', state: 'Telangana', created_at: new Date() },
+  { id: uuidv4(), name: 'Hyderabad RTO - Khairatabad', type: 'RTO', address: 'Khairatabad', city: 'Hyderabad', state: 'Telangana', verified: false, created_at: new Date() },
+  { id: uuidv4(), name: 'Aadhaar Center - KPHB', type: 'Aadhaar Center', address: 'Kukatpally Housing Board', city: 'Hyderabad', state: 'Telangana', verified: false, created_at: new Date() },
+  { id: uuidv4(), name: 'Passport Seva Kendra - Begumpet', type: 'Passport Seva Kendra', address: 'Prakash Nagar, Begumpet', city: 'Hyderabad', state: 'Telangana', verified: true, verified_by: 'Ministry of External Affairs', verified_at: new Date(), government_id: 'PSK-TS-001', created_at: new Date() },
   
   // Kolkata
-  { id: uuidv4(), name: 'Kolkata RTO - Salt Lake', type: 'RTO', address: 'Salt Lake Sector V', city: 'Kolkata', state: 'West Bengal', created_at: new Date() },
-  { id: uuidv4(), name: 'Aadhaar Center - Park Street', type: 'Aadhaar Center', address: 'Park Street Area', city: 'Kolkata', state: 'West Bengal', created_at: new Date() },
-  { id: uuidv4(), name: 'Passport Seva Kendra - Rajarhat', type: 'Passport Seva Kendra', address: 'New Town, Rajarhat', city: 'Kolkata', state: 'West Bengal', created_at: new Date() }
+  { id: uuidv4(), name: 'Kolkata RTO - Salt Lake', type: 'RTO', address: 'Salt Lake Sector V', city: 'Kolkata', state: 'West Bengal', verified: false, created_at: new Date() },
+  { id: uuidv4(), name: 'Aadhaar Center - Park Street', type: 'Aadhaar Center', address: 'Park Street Area', city: 'Kolkata', state: 'West Bengal', verified: false, created_at: new Date() },
+  { id: uuidv4(), name: 'Passport Seva Kendra - Rajarhat', type: 'Passport Seva Kendra', address: 'New Town, Rajarhat', city: 'Kolkata', state: 'West Bengal', verified: true, verified_by: 'Ministry of External Affairs', verified_at: new Date(), government_id: 'PSK-WB-001', created_at: new Date() }
 ];
 
 async function initializeData() {
