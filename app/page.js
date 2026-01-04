@@ -36,6 +36,8 @@ export default function App() {
     fetchStats();
     fetchCities();
     fetchTypes();
+    fetchPartners();
+    fetchDataMetrics();
   }, []);
 
   useEffect(() => {
