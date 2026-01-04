@@ -473,6 +473,130 @@ export default function App() {
             </div>
           </div>
         </section>
+        
+        {/* Government Partnerships & Data Quality */}
+        {(partners.length > 0 || dataMetrics) && (
+          <section className="bg-gradient-to-r from-green-50 to-blue-50 py-16">
+            <div className="container mx-auto px-4">
+              <div className="max-w-5xl mx-auto">
+                <div className="text-center mb-12">
+                  <div className="inline-flex items-center gap-2 bg-green-100 text-green-800 px-4 py-2 rounded-full text-sm font-medium mb-4">
+                    <ShieldCheck className="h-4 w-4" />
+                    Trusted & Verified Data
+                  </div>
+                  <h3 className="text-3xl font-bold text-gray-900 mb-4">Government Partnerships</h3>
+                  <p className="text-lg text-gray-600">
+                    Working with official government departments for verified, accurate data
+                  </p>
+                </div>
+
+                {/* Data Quality Metrics */}
+                {dataMetrics && (
+                  <div className="grid md:grid-cols-2 gap-6 mb-8">
+                    <Card>
+                      <CardHeader>
+                        <div className="flex items-center gap-2">
+                          <Building2 className="h-5 w-5 text-blue-600" />
+                          <CardTitle>Office Verification</CardTitle>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-2">
+                          <div className="flex justify-between items-center">
+                            <span className="text-gray-600">Verified Offices</span>
+                            <span className="font-bold text-green-600">{dataMetrics.offices.verified} / {dataMetrics.offices.total}</span>
+                          </div>
+                          <div className="w-full bg-gray-200 rounded-full h-2">
+                            <div 
+                              className="bg-green-600 h-2 rounded-full transition-all" 
+                              style={{ width: `${dataMetrics.offices.verificationRate}%` }}
+                            ></div>
+                          </div>
+                          <p className="text-sm text-gray-500">{dataMetrics.offices.verificationRate}% of offices government-verified</p>
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    <Card>
+                      <CardHeader>
+                        <div className="flex items-center gap-2">
+                          <Database className="h-5 w-5 text-blue-600" />
+                          <CardTitle>Data Sources</CardTitle>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-2">
+                          <div className="flex justify-between items-center">
+                            <span className="text-gray-600">Official Reports</span>
+                            <span className="font-bold text-blue-600">{dataMetrics.reports.official}</span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-gray-600">Crowdsourced</span>
+                            <span className="font-bold text-orange-600">{dataMetrics.reports.crowdsourced}</span>
+                          </div>
+                          <p className="text-sm text-gray-500 mt-2">
+                            {dataMetrics.reports.officialRate}% from official government sources
+                          </p>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </div>
+                )}
+
+                {/* Partner List */}
+                {partners.length > 0 && (
+                  <div>
+                    <h4 className="text-xl font-semibold text-center mb-6">Our Government Partners</h4>
+                    <div className="grid md:grid-cols-2 gap-4">
+                      {partners.map(partner => (
+                        <Card key={partner.id} className="border-2 border-green-100">
+                          <CardContent className="pt-6">
+                            <div className="flex items-start gap-3">
+                              <div className="bg-green-100 p-2 rounded-lg">
+                                <Award className="h-6 w-6 text-green-600" />
+                              </div>
+                              <div className="flex-1">
+                                <h5 className="font-semibold text-gray-900">{partner.name}</h5>
+                                <p className="text-sm text-gray-600">{partner.department}</p>
+                                <div className="flex items-center gap-2 mt-2">
+                                  <Badge variant="outline">{partner.state}</Badge>
+                                  {partner.api_enabled && (
+                                    <Badge className="bg-blue-100 text-blue-800">
+                                      <Database className="h-3 w-3 mr-1" />
+                                      API Integrated
+                                    </Badge>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Call to Action for Government Bodies */}
+                <div className="mt-12 text-center bg-white rounded-lg p-8 shadow-sm border-2 border-blue-200">
+                  <ShieldCheck className="h-12 w-12 text-blue-600 mx-auto mb-4" />
+                  <h4 className="text-2xl font-bold text-gray-900 mb-2">Are you a Government Department?</h4>
+                  <p className="text-gray-600 mb-6">
+                    Partner with us to provide verified, real-time data to citizens and reduce office congestion
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-4 justify-center">
+                    <Button size="lg" className="bg-green-600 hover:bg-green-700">
+                      <Award className="mr-2 h-5 w-5" />
+                      Become a Partner
+                    </Button>
+                    <Button size="lg" variant="outline">
+                      View API Documentation
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* CTA */}
         <section className="bg-blue-600 text-white py-16">
