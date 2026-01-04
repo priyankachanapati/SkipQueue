@@ -1,45 +1,770 @@
-'use client'
+'use client';
 
-import { useEffect } from "react";
+import { useState, useEffect } from 'react';
+import { Search, MapPin, Clock, Users, TrendingUp, Building2, FileText, CreditCard, AlertCircle, Plus, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
 
-const Home = () => {
-  const helloWorldApi = async () => {
+export default function App() {
+  const [currentView, setCurrentView] = useState('home');
+  const [offices, setOffices] = useState([]);
+  const [filteredOffices, setFilteredOffices] = useState([]);
+  const [selectedOffice, setSelectedOffice] = useState(null);
+  const [crowdData, setCrowdData] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [cityFilter, setCityFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [cities, setCities] = useState([]);
+  const [types, setTypes] = useState([]);
+  const [stats, setStats] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [newOffice, setNewOffice] = useState({ name: '', type: '', address: '', city: '', state: '' });
+  const [addOfficeOpen, setAddOfficeOpen] = useState(false);
+  const [reportingOffice, setReportingOffice] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  // Fetch initial data
+  useEffect(() => {
+    fetchStats();
+    fetchCities();
+    fetchTypes();
+  }, []);
+
+  useEffect(() => {
+    if (currentView === 'offices') {
+      fetchOffices();
+    }
+  }, [currentView]);
+
+  useEffect(() => {
+    if (selectedOffice) {
+      fetchCrowdData(selectedOffice.id);
+    }
+  }, [selectedOffice]);
+
+  useEffect(() => {
+    filterOffices();
+  }, [offices, searchQuery, cityFilter, typeFilter]);
+
+  const fetchStats = async () => {
     try {
-      const response = await fetch('/api/');
-      const data = await response.json();
-      console.log(data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      const res = await fetch('/api/stats');
+      const data = await res.json();
+      if (data.success) {
+        setStats(data.stats);
+      }
+    } catch (error) {
+      console.error('Error fetching stats:', error);
     }
   };
 
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
+  const fetchCities = async () => {
+    try {
+      const res = await fetch('/api/cities');
+      const data = await res.json();
+      if (data.success) {
+        setCities(data.cities);
+      }
+    } catch (error) {
+      console.error('Error fetching cities:', error);
+    }
+  };
 
-  return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" alt="Emergent" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
-  );
-};
+  const fetchTypes = async () => {
+    try {
+      const res = await fetch('/api/types');
+      const data = await res.json();
+      if (data.success) {
+        setTypes(data.types);
+      }
+    } catch (error) {
+      console.error('Error fetching types:', error);
+    }
+  };
 
-function App() {
-  return (
-    <div className="App">
-      <Home />
-    </div>
-  );
+  const fetchOffices = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/offices');
+      const data = await res.json();
+      if (data.success) {
+        setOffices(data.offices);
+      }
+    } catch (error) {
+      console.error('Error fetching offices:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchCrowdData = async (officeId) => {
+    try {
+      const res = await fetch(`/api/offices/${officeId}/crowd`);
+      const data = await res.json();
+      if (data.success) {
+        setCrowdData(data.crowdData);
+      }
+    } catch (error) {
+      console.error('Error fetching crowd data:', error);
+    }
+  };
+
+  const filterOffices = () => {
+    let filtered = [...offices];
+
+    if (searchQuery) {
+      filtered = filtered.filter(office =>
+        office.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        office.city.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        office.address.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+
+    if (cityFilter !== 'all') {
+      filtered = filtered.filter(office => office.city === cityFilter);
+    }
+
+    if (typeFilter !== 'all') {
+      filtered = filtered.filter(office => office.type === typeFilter);
+    }
+
+    setFilteredOffices(filtered);
+  };
+
+  const handleReportCrowd = async (officeId, level) => {
+    // Check localStorage for throttling
+    const lastReport = localStorage.getItem(`report_${officeId}`);
+    if (lastReport) {
+      const timeDiff = Date.now() - parseInt(lastReport);
+      if (timeDiff < 10 * 60 * 1000) { // 10 minutes
+        alert('Please wait 10 minutes before reporting again for this office.');
+        return;
+      }
+    }
+
+    try {
+      const res = await fetch(`/api/offices/${officeId}/crowd`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ crowd_level: level })
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        localStorage.setItem(`report_${officeId}`, Date.now().toString());
+        alert('Thank you for reporting! Your update helps others.');
+        setReportingOffice(null);
+        if (selectedOffice?.id === officeId) {
+          fetchCrowdData(officeId);
+        }
+      }
+    } catch (error) {
+      console.error('Error reporting crowd:', error);
+      alert('Failed to submit report. Please try again.');
+    }
+  };
+
+  const handleAddOffice = async (e) => {
+    e.preventDefault();
+    try {
+      const res = await fetch('/api/offices', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newOffice)
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        alert('Office added successfully!');
+        setNewOffice({ name: '', type: '', address: '', city: '', state: '' });
+        setAddOfficeOpen(false);
+        fetchOffices();
+        fetchCities();
+        fetchTypes();
+        fetchStats();
+      }
+    } catch (error) {
+      console.error('Error adding office:', error);
+      alert('Failed to add office. Please try again.');
+    }
+  };
+
+  const handleDeleteOffice = async (officeId) => {
+    if (!confirm('Are you sure you want to delete this office?')) return;
+    
+    try {
+      const res = await fetch(`/api/offices/${officeId}`, {
+        method: 'DELETE'
+      });
+      const data = await res.json();
+      
+      if (data.success) {
+        alert('Office deleted successfully!');
+        fetchOffices();
+        setSelectedOffice(null);
+      }
+    } catch (error) {
+      console.error('Error deleting office:', error);
+      alert('Failed to delete office.');
+    }
+  };
+
+  const getCrowdColor = (level) => {
+    switch(level) {
+      case 'LOW': return 'bg-green-500';
+      case 'MEDIUM': return 'bg-yellow-500';
+      case 'HIGH': return 'bg-red-500';
+      default: return 'bg-gray-500';
+    }
+  };
+
+  const getCrowdBadgeVariant = (level) => {
+    switch(level) {
+      case 'LOW': return 'default';
+      case 'MEDIUM': return 'secondary';
+      case 'HIGH': return 'destructive';
+      default: return 'outline';
+    }
+  };
+
+  const getOfficeIcon = (type) => {
+    switch(type) {
+      case 'RTO': return <CreditCard className="h-5 w-5" />;
+      case 'Aadhaar Center': return <FileText className="h-5 w-5" />;
+      case 'Passport Seva Kendra': return <Building2 className="h-5 w-5" />;
+      default: return <Building2 className="h-5 w-5" />;
+    }
+  };
+
+  const formatLastUpdated = (date) => {
+    if (!date) return 'Never';
+    const now = new Date();
+    const updated = new Date(date);
+    const diffMs = now - updated;
+    const diffMins = Math.floor(diffMs / 60000);
+    
+    if (diffMins < 1) return 'Just now';
+    if (diffMins < 60) return `${diffMins} mins ago`;
+    if (diffMins < 1440) return `${Math.floor(diffMins / 60)} hours ago`;
+    return `${Math.floor(diffMins / 1440)} days ago`;
+  };
+
+  // Home View
+  if (currentView === 'home') {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-blue-50 to-white">
+        {/* Header */}
+        <header className="bg-white shadow-sm border-b">
+          <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+            <div className="flex items-center gap-2">
+              <Users className="h-8 w-8 text-blue-600" />
+              <h1 className="text-2xl font-bold text-gray-900">Queueless India</h1>
+            </div>
+            <div className="flex gap-2">
+              <Button variant="outline" onClick={() => setCurrentView('offices')}>
+                Browse Offices
+              </Button>
+              <Button variant="ghost" onClick={() => setIsAdmin(!isAdmin)}>
+                {isAdmin ? 'Exit Admin' : 'Admin'}
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        {/* Hero Section */}
+        <section className="container mx-auto px-4 py-16 text-center">
+          <div className="max-w-3xl mx-auto">
+            <div className="inline-flex items-center gap-2 bg-blue-100 text-blue-800 px-4 py-2 rounded-full text-sm font-medium mb-6">
+              <TrendingUp className="h-4 w-4" />
+              Save hours of waiting time
+            </div>
+            
+            <h2 className="text-5xl font-bold text-gray-900 mb-6">
+              Skip the Queue.<br />Save Your Time.
+            </h2>
+            
+            <p className="text-xl text-gray-600 mb-8">
+              Check real-time crowd levels at government offices across India before you visit.
+              From RTOs to Aadhaar centers, know before you go.
+            </p>
+
+            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
+              <Button size="lg" onClick={() => setCurrentView('offices')} className="text-lg">
+                <Search className="mr-2 h-5 w-5" />
+                Find Your Office
+              </Button>
+              <Button size="lg" variant="outline" onClick={() => window.scrollTo({ top: document.querySelector('#how-it-works').offsetTop, behavior: 'smooth' })} className="text-lg">
+                How It Works
+              </Button>
+            </div>
+
+            {/* Stats */}
+            {stats && (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-2xl mx-auto">
+                <div className="bg-white rounded-lg p-4 shadow-sm border">
+                  <div className="text-3xl font-bold text-blue-600">{stats.totalOffices}</div>
+                  <div className="text-sm text-gray-600">Offices</div>
+                </div>
+                <div className="bg-white rounded-lg p-4 shadow-sm border">
+                  <div className="text-3xl font-bold text-blue-600">{stats.cities}</div>
+                  <div className="text-sm text-gray-600">Cities</div>
+                </div>
+                <div className="bg-white rounded-lg p-4 shadow-sm border">
+                  <div className="text-3xl font-bold text-blue-600">{stats.totalReports}</div>
+                  <div className="text-sm text-gray-600">Reports</div>
+                </div>
+                <div className="bg-white rounded-lg p-4 shadow-sm border">
+                  <div className="text-3xl font-bold text-blue-600">{stats.reportsToday}</div>
+                  <div className="text-sm text-gray-600">Today</div>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Problem Statement */}
+        <section className="bg-white py-16">
+          <div className="container mx-auto px-4">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-12">
+                <h3 className="text-3xl font-bold text-gray-900 mb-4">The Problem</h3>
+                <p className="text-lg text-gray-600">
+                  Every day, millions of Indians waste precious hours standing in queues at government offices.
+                </p>
+              </div>
+
+              <div className="grid md:grid-cols-3 gap-8">
+                <Card>
+                  <CardHeader>
+                    <Clock className="h-12 w-12 text-red-500 mb-2" />
+                    <CardTitle>Wasted Time</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-gray-600">
+                      Average wait time of 2-4 hours at peak times, affecting work and daily life.
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <AlertCircle className="h-12 w-12 text-orange-500 mb-2" />
+                    <CardTitle>No Information</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-gray-600">
+                      Citizens have no way to know crowd levels before traveling to offices.
+                    </p>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <Users className="h-12 w-12 text-blue-500 mb-2" />
+                    <CardTitle>Poor Experience</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-gray-600">
+                      Frustration, multiple visits, and loss of productivity for citizens.
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* How It Works */}
+        <section id="how-it-works" className="py-16">
+          <div className="container mx-auto px-4">
+            <div className="max-w-4xl mx-auto">
+              <div className="text-center mb-12">
+                <h3 className="text-3xl font-bold text-gray-900 mb-4">How Queueless India Works</h3>
+                <p className="text-lg text-gray-600">
+                  Simple, crowdsourced, and real-time
+                </p>
+              </div>
+
+              <div className="grid md:grid-cols-3 gap-8">
+                <div className="text-center">
+                  <div className="bg-blue-100 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
+                    <span className="text-2xl font-bold text-blue-600">1</span>
+                  </div>
+                  <h4 className="text-xl font-semibold mb-2">Search Your Office</h4>
+                  <p className="text-gray-600">Find your nearest RTO, Aadhaar center, or passport office</p>
+                </div>
+
+                <div className="text-center">
+                  <div className="bg-blue-100 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
+                    <span className="text-2xl font-bold text-blue-600">2</span>
+                  </div>
+                  <h4 className="text-xl font-semibold mb-2">Check Crowd Level</h4>
+                  <p className="text-gray-600">See real-time updates on crowd density and wait times</p>
+                </div>
+
+                <div className="text-center">
+                  <div className="bg-blue-100 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
+                    <span className="text-2xl font-bold text-blue-600">3</span>
+                  </div>
+                  <h4 className="text-xl font-semibold mb-2">Help Others</h4>
+                  <p className="text-gray-600">Report crowd levels when you visit to keep data fresh</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* CTA */}
+        <section className="bg-blue-600 text-white py-16">
+          <div className="container mx-auto px-4 text-center">
+            <h3 className="text-3xl font-bold mb-4">Ready to Save Time?</h3>
+            <p className="text-xl mb-8 opacity-90">Join thousands of Indians who are avoiding queues</p>
+            <Button size="lg" variant="secondary" onClick={() => setCurrentView('offices')}>
+              Get Started Now
+            </Button>
+          </div>
+        </section>
+
+        {/* Footer */}
+        <footer className="bg-gray-900 text-gray-400 py-8">
+          <div className="container mx-auto px-4 text-center">
+            <p>&copy; 2025 Queueless India. Making government services accessible.</p>
+          </div>
+        </footer>
+      </div>
+    );
+  }
+
+  // Offices Listing View
+  if (currentView === 'offices' && !selectedOffice) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        {/* Header */}
+        <header className="bg-white shadow-sm border-b sticky top-0 z-10">
+          <div className="container mx-auto px-4 py-4">
+            <div className="flex justify-between items-center mb-4">
+              <div className="flex items-center gap-4">
+                <Button variant="ghost" onClick={() => setCurrentView('home')}>
+                  ← Back to Home
+                </Button>
+                <div className="flex items-center gap-2">
+                  <Users className="h-6 w-6 text-blue-600" />
+                  <h1 className="text-xl font-bold text-gray-900">Government Offices</h1>
+                </div>
+              </div>
+              {isAdmin && (
+                <Dialog open={addOfficeOpen} onOpenChange={setAddOfficeOpen}>
+                  <DialogTrigger asChild>
+                    <Button>
+                      <Plus className="mr-2 h-4 w-4" />
+                      Add Office
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Add New Office</DialogTitle>
+                      <DialogDescription>Add a government office to the system</DialogDescription>
+                    </DialogHeader>
+                    <form onSubmit={handleAddOffice} className="space-y-4">
+                      <div>
+                        <Label>Office Name</Label>
+                        <Input
+                          required
+                          value={newOffice.name}
+                          onChange={(e) => setNewOffice({...newOffice, name: e.target.value})}
+                          placeholder="Delhi RTO - Loni Road"
+                        />
+                      </div>
+                      <div>
+                        <Label>Type</Label>
+                        <Input
+                          required
+                          value={newOffice.type}
+                          onChange={(e) => setNewOffice({...newOffice, type: e.target.value})}
+                          placeholder="RTO / Aadhaar Center / Passport Seva Kendra"
+                        />
+                      </div>
+                      <div>
+                        <Label>Address</Label>
+                        <Input
+                          required
+                          value={newOffice.address}
+                          onChange={(e) => setNewOffice({...newOffice, address: e.target.value})}
+                          placeholder="Loni Road, Shahdara"
+                        />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <Label>City</Label>
+                          <Input
+                            required
+                            value={newOffice.city}
+                            onChange={(e) => setNewOffice({...newOffice, city: e.target.value})}
+                            placeholder="Delhi"
+                          />
+                        </div>
+                        <div>
+                          <Label>State</Label>
+                          <Input
+                            required
+                            value={newOffice.state}
+                            onChange={(e) => setNewOffice({...newOffice, state: e.target.value})}
+                            placeholder="Delhi"
+                          />
+                        </div>
+                      </div>
+                      <Button type="submit" className="w-full">Add Office</Button>
+                    </form>
+                  </DialogContent>
+                </Dialog>
+              )}
+            </div>
+
+            {/* Search and Filters */}
+            <div className="flex flex-col md:flex-row gap-4">
+              <div className="flex-1">
+                <div className="relative">
+                  <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
+                  <Input
+                    placeholder="Search by name, city, or address..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
+              </div>
+              <Select value={cityFilter} onValueChange={setCityFilter}>
+                <SelectTrigger className="w-full md:w-48">
+                  <SelectValue placeholder="Filter by City" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Cities</SelectItem>
+                  {cities.map(city => (
+                    <SelectItem key={city} value={city}>{city}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Select value={typeFilter} onValueChange={setTypeFilter}>
+                <SelectTrigger className="w-full md:w-48">
+                  <SelectValue placeholder="Filter by Type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  {types.map(type => (
+                    <SelectItem key={type} value={type}>{type}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </header>
+
+        {/* Offices Grid */}
+        <div className="container mx-auto px-4 py-8">
+          {loading ? (
+            <div className="text-center py-12">
+              <div className="animate-spin h-12 w-12 border-4 border-blue-600 border-t-transparent rounded-full mx-auto"></div>
+              <p className="text-gray-600 mt-4">Loading offices...</p>
+            </div>
+          ) : filteredOffices.length === 0 ? (
+            <div className="text-center py-12">
+              <Building2 className="h-16 w-16 text-gray-400 mx-auto mb-4" />
+              <p className="text-xl text-gray-600">No offices found</p>
+              <p className="text-gray-500">Try adjusting your filters</p>
+            </div>
+          ) : (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredOffices.map(office => (
+                <Card
+                  key={office.id}
+                  className="hover:shadow-lg transition-shadow cursor-pointer"
+                  onClick={() => setSelectedOffice(office)}
+                >
+                  <CardHeader>
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-start gap-3">
+                        <div className="mt-1">
+                          {getOfficeIcon(office.type)}
+                        </div>
+                        <div>
+                          <CardTitle className="text-lg">{office.name}</CardTitle>
+                          <CardDescription>{office.type}</CardDescription>
+                        </div>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                        <MapPin className="h-4 w-4" />
+                        <span>{office.address}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Badge variant="outline">{office.city}</Badge>
+                        <Badge variant="outline">{office.state}</Badge>
+                      </div>
+                    </div>
+                    <Button className="w-full mt-4" variant="outline">
+                      View Details →
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Office Detail View
+  if (currentView === 'offices' && selectedOffice) {
+    return (
+      <div className="min-h-screen bg-gray-50">
+        {/* Header */}
+        <header className="bg-white shadow-sm border-b">
+          <div className="container mx-auto px-4 py-4">
+            <Button variant="ghost" onClick={() => setSelectedOffice(null)}>
+              ← Back to Offices
+            </Button>
+          </div>
+        </header>
+
+        <div className="container mx-auto px-4 py-8 max-w-4xl">
+          {/* Office Info */}
+          <Card className="mb-6">
+            <CardHeader>
+              <div className="flex items-start justify-between">
+                <div className="flex items-start gap-4">
+                  <div className="bg-blue-100 p-3 rounded-lg">
+                    {getOfficeIcon(selectedOffice.type)}
+                  </div>
+                  <div>
+                    <CardTitle className="text-2xl">{selectedOffice.name}</CardTitle>
+                    <CardDescription className="text-base mt-1">{selectedOffice.type}</CardDescription>
+                  </div>
+                </div>
+                {isAdmin && (
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => handleDeleteOffice(selectedOffice.id)}
+                  >
+                    Delete
+                  </Button>
+                )}
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                <div className="flex items-center gap-2 text-gray-600">
+                  <MapPin className="h-5 w-5" />
+                  <span>{selectedOffice.address}, {selectedOffice.city}, {selectedOffice.state}</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Crowd Status */}
+          <Card className="mb-6">
+            <CardHeader>
+              <CardTitle>Current Crowd Status</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {crowdData ? (
+                <div className="space-y-6">
+                  {/* Crowd Level */}
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm text-gray-600">Crowd Level</span>
+                      <span className="text-sm text-gray-500">
+                        Updated {formatLastUpdated(crowdData.lastUpdated)}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <div className={`w-4 h-4 rounded-full ${getCrowdColor(crowdData.currentLevel)}`}></div>
+                      <Badge variant={getCrowdBadgeVariant(crowdData.currentLevel)} className="text-lg px-4 py-1">
+                        {crowdData.currentLevel || 'UNKNOWN'}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  {/* Wait Time */}
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <Clock className="h-5 w-5 text-gray-600" />
+                      <span className="text-sm text-gray-600">Estimated Wait Time</span>
+                    </div>
+                    <p className="text-2xl font-bold">{crowdData.estimatedWaitTime}</p>
+                  </div>
+
+                  {/* Report Count */}
+                  <div className="text-sm text-gray-500">
+                    Based on {crowdData.recentReports} recent report{crowdData.recentReports !== 1 ? 's' : ''}
+                  </div>
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <AlertCircle className="h-12 w-12 text-gray-400 mx-auto mb-3" />
+                  <p className="text-gray-600">No recent crowd data available</p>
+                  <p className="text-sm text-gray-500 mt-1">Be the first to report!</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Report Crowd */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Help Others - Report Current Crowd</CardTitle>
+              <CardDescription>
+                Are you at this office right now? Help others by reporting the current crowd level.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-3 gap-4">
+                <Button
+                  variant="outline"
+                  className="h-24 flex flex-col gap-2 border-2 hover:border-green-500 hover:bg-green-50"
+                  onClick={() => handleReportCrowd(selectedOffice.id, 'LOW')}
+                >
+                  <div className="w-6 h-6 rounded-full bg-green-500"></div>
+                  <span className="font-semibold">Low</span>
+                  <span className="text-xs text-gray-500">Few people</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  className="h-24 flex flex-col gap-2 border-2 hover:border-yellow-500 hover:bg-yellow-50"
+                  onClick={() => handleReportCrowd(selectedOffice.id, 'MEDIUM')}
+                >
+                  <div className="w-6 h-6 rounded-full bg-yellow-500"></div>
+                  <span className="font-semibold">Medium</span>
+                  <span className="text-xs text-gray-500">Moderate wait</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  className="h-24 flex flex-col gap-2 border-2 hover:border-red-500 hover:bg-red-50"
+                  onClick={() => handleReportCrowd(selectedOffice.id, 'HIGH')}
+                >
+                  <div className="w-6 h-6 rounded-full bg-red-500"></div>
+                  <span className="font-semibold">High</span>
+                  <span className="text-xs text-gray-500">Very crowded</span>
+                </Button>
+              </div>
+              <p className="text-sm text-gray-500 mt-4 text-center">
+                You can report once every 10 minutes per office
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  return null;
 }
-
-export default App;

@@ -1,104 +1,291 @@
-import { MongoClient } from 'mongodb'
-import { v4 as uuidv4 } from 'uuid'
-import { NextResponse } from 'next/server'
+import { MongoClient } from 'mongodb';
+import { NextResponse } from 'next/server';
+import { v4 as uuidv4 } from 'uuid';
 
-// MongoDB connection
-let client
-let db
+let client;
+let db;
 
-async function connectToMongo() {
-  if (!client) {
-    client = new MongoClient(process.env.MONGO_URL)
-    await client.connect()
-    db = client.db(process.env.DB_NAME)
-  }
-  return db
-}
-
-// Helper function to handle CORS
-function handleCORS(response) {
-  response.headers.set('Access-Control-Allow-Origin', process.env.CORS_ORIGINS || '*')
-  response.headers.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
-  response.headers.set('Access-Control-Allow-Headers', 'Content-Type, Authorization')
-  response.headers.set('Access-Control-Allow-Credentials', 'true')
-  return response
-}
-
-// OPTIONS handler for CORS
-export async function OPTIONS() {
-  return handleCORS(new NextResponse(null, { status: 200 }))
-}
-
-// Route handler function
-async function handleRoute(request, { params }) {
-  const { path = [] } = params
-  const route = `/${path.join('/')}`
-  const method = request.method
-
+async function connectDB() {
+  if (db) return db;
+  
   try {
-    const db = await connectToMongo()
-
-    // Root endpoint - GET /api/root (since /api/ is not accessible with catch-all)
-    if (route === '/root' && method === 'GET') {
-      return handleCORS(NextResponse.json({ message: "Hello World" }))
-    }
-    // Root endpoint - GET /api/root (since /api/ is not accessible with catch-all)
-    if (route === '/' && method === 'GET') {
-      return handleCORS(NextResponse.json({ message: "Hello World" }))
-    }
-
-    // Status endpoints - POST /api/status
-    if (route === '/status' && method === 'POST') {
-      const body = await request.json()
-      
-      if (!body.client_name) {
-        return handleCORS(NextResponse.json(
-          { error: "client_name is required" }, 
-          { status: 400 }
-        ))
-      }
-
-      const statusObj = {
-        id: uuidv4(),
-        client_name: body.client_name,
-        timestamp: new Date()
-      }
-
-      await db.collection('status_checks').insertOne(statusObj)
-      return handleCORS(NextResponse.json(statusObj))
-    }
-
-    // Status endpoints - GET /api/status
-    if (route === '/status' && method === 'GET') {
-      const statusChecks = await db.collection('status_checks')
-        .find({})
-        .limit(1000)
-        .toArray()
-
-      // Remove MongoDB's _id field from response
-      const cleanedStatusChecks = statusChecks.map(({ _id, ...rest }) => rest)
-      
-      return handleCORS(NextResponse.json(cleanedStatusChecks))
-    }
-
-    // Route not found
-    return handleCORS(NextResponse.json(
-      { error: `Route ${route} not found` }, 
-      { status: 404 }
-    ))
-
+    client = new MongoClient(process.env.MONGO_URL);
+    await client.connect();
+    db = client.db('queueless_india');
+    console.log('✅ MongoDB connected');
+    return db;
   } catch (error) {
-    console.error('API Error:', error)
-    return handleCORS(NextResponse.json(
-      { error: "Internal server error" }, 
-      { status: 500 }
-    ))
+    console.error('❌ MongoDB connection error:', error);
+    throw error;
   }
 }
 
-// Export all HTTP methods
-export const GET = handleRoute
-export const POST = handleRoute
-export const PUT = handleRoute
-export const DELETE = handleRoute
-export const PATCH = handleRoute
+// Sample offices data
+const SAMPLE_OFFICES = [
+  // Delhi
+  { id: uuidv4(), name: 'Delhi RTO - Loni Road', type: 'RTO', address: 'Loni Road, Shahdara', city: 'Delhi', state: 'Delhi', created_at: new Date() },
+  { id: uuidv4(), name: 'Aadhaar Seva Kendra - Connaught Place', type: 'Aadhaar Center', address: 'Block A, Connaught Place', city: 'Delhi', state: 'Delhi', created_at: new Date() },
+  { id: uuidv4(), name: 'Passport Seva Kendra - Dwarka', type: 'Passport Seva Kendra', address: 'Sector 10, Dwarka', city: 'Delhi', state: 'Delhi', created_at: new Date() },
+  
+  // Mumbai
+  { id: uuidv4(), name: 'Mumbai RTO - Andheri', type: 'RTO', address: 'Andheri East', city: 'Mumbai', state: 'Maharashtra', created_at: new Date() },
+  { id: uuidv4(), name: 'Aadhaar Center - Bandra', type: 'Aadhaar Center', address: 'Bandra West, Near Station', city: 'Mumbai', state: 'Maharashtra', created_at: new Date() },
+  { id: uuidv4(), name: 'Passport Seva Kendra - BKC', type: 'Passport Seva Kendra', address: 'Bandra Kurla Complex', city: 'Mumbai', state: 'Maharashtra', created_at: new Date() },
+  
+  // Bangalore
+  { id: uuidv4(), name: 'Bangalore RTO - Yeshwanthpur', type: 'RTO', address: 'Yeshwanthpur', city: 'Bangalore', state: 'Karnataka', created_at: new Date() },
+  { id: uuidv4(), name: 'Aadhaar Center - Koramangala', type: 'Aadhaar Center', address: '5th Block, Koramangala', city: 'Bangalore', state: 'Karnataka', created_at: new Date() },
+  { id: uuidv4(), name: 'Passport Seva Kendra - Marathahalli', type: 'Passport Seva Kendra', address: 'Marathahalli Outer Ring Road', city: 'Bangalore', state: 'Karnataka', created_at: new Date() },
+  
+  // Chennai
+  { id: uuidv4(), name: 'Chennai RTO - Anna Nagar', type: 'RTO', address: 'Anna Nagar West', city: 'Chennai', state: 'Tamil Nadu', created_at: new Date() },
+  { id: uuidv4(), name: 'Aadhaar Center - T Nagar', type: 'Aadhaar Center', address: 'T Nagar Main Road', city: 'Chennai', state: 'Tamil Nadu', created_at: new Date() },
+  { id: uuidv4(), name: 'Passport Seva Kendra - Nungambakkam', type: 'Passport Seva Kendra', address: 'Nungambakkam High Road', city: 'Chennai', state: 'Tamil Nadu', created_at: new Date() },
+  
+  // Hyderabad
+  { id: uuidv4(), name: 'Hyderabad RTO - Khairatabad', type: 'RTO', address: 'Khairatabad', city: 'Hyderabad', state: 'Telangana', created_at: new Date() },
+  { id: uuidv4(), name: 'Aadhaar Center - KPHB', type: 'Aadhaar Center', address: 'Kukatpally Housing Board', city: 'Hyderabad', state: 'Telangana', created_at: new Date() },
+  { id: uuidv4(), name: 'Passport Seva Kendra - Begumpet', type: 'Passport Seva Kendra', address: 'Prakash Nagar, Begumpet', city: 'Hyderabad', state: 'Telangana', created_at: new Date() },
+  
+  // Kolkata
+  { id: uuidv4(), name: 'Kolkata RTO - Salt Lake', type: 'RTO', address: 'Salt Lake Sector V', city: 'Kolkata', state: 'West Bengal', created_at: new Date() },
+  { id: uuidv4(), name: 'Aadhaar Center - Park Street', type: 'Aadhaar Center', address: 'Park Street Area', city: 'Kolkata', state: 'West Bengal', created_at: new Date() },
+  { id: uuidv4(), name: 'Passport Seva Kendra - Rajarhat', type: 'Passport Seva Kendra', address: 'New Town, Rajarhat', city: 'Kolkata', state: 'West Bengal', created_at: new Date() }
+];
+
+async function initializeData() {
+  const database = await connectDB();
+  const offices = database.collection('offices');
+  
+  const count = await offices.countDocuments();
+  if (count === 0) {
+    await offices.insertMany(SAMPLE_OFFICES);
+    console.log('✅ Sample offices initialized');
+  }
+}
+
+// Initialize on startup
+initializeData().catch(console.error);
+
+export async function GET(request) {
+  try {
+    const database = await connectDB();
+    const { pathname } = new URL(request.url);
+    const path = pathname.replace('/api', '');
+    
+    // GET /api/offices - List all offices
+    if (path === '/offices') {
+      const { searchParams } = new URL(request.url);
+      const city = searchParams.get('city');
+      const type = searchParams.get('type');
+      const search = searchParams.get('search');
+      
+      const query = {};
+      if (city) query.city = city;
+      if (type) query.type = type;
+      if (search) {
+        query.$or = [
+          { name: { $regex: search, $options: 'i' } },
+          { city: { $regex: search, $options: 'i' } },
+          { address: { $regex: search, $options: 'i' } }
+        ];
+      }
+      
+      const offices = await database.collection('offices')
+        .find(query)
+        .sort({ city: 1, name: 1 })
+        .toArray();
+      
+      return NextResponse.json({ success: true, offices });
+    }
+    
+    // GET /api/offices/:id - Get office details
+    if (path.match(/^\/offices\/[^/]+$/)) {
+      const id = path.split('/')[2];
+      const office = await database.collection('offices').findOne({ id });
+      
+      if (!office) {
+        return NextResponse.json({ success: false, error: 'Office not found' }, { status: 404 });
+      }
+      
+      return NextResponse.json({ success: true, office });
+    }
+    
+    // GET /api/offices/:id/crowd - Get latest crowd data
+    if (path.match(/^\/offices\/[^/]+\/crowd$/)) {
+      const id = path.split('/')[2];
+      
+      // Get reports from last 2 hours
+      const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000);
+      const reports = await database.collection('crowd_reports')
+        .find({ office_id: id, reported_at: { $gte: twoHoursAgo } })
+        .sort({ reported_at: -1 })
+        .limit(10)
+        .toArray();
+      
+      let currentLevel = 'UNKNOWN';
+      let lastUpdated = null;
+      let estimatedWaitTime = 'N/A';
+      
+      if (reports.length > 0) {
+        // Use most recent report
+        currentLevel = reports[0].crowd_level;
+        lastUpdated = reports[0].reported_at;
+        
+        // Calculate estimated wait time based on crowd level
+        switch(currentLevel) {
+          case 'LOW':
+            estimatedWaitTime = '5-15 mins';
+            break;
+          case 'MEDIUM':
+            estimatedWaitTime = '20-45 mins';
+            break;
+          case 'HIGH':
+            estimatedWaitTime = '1-2 hours';
+            break;
+        }
+      }
+      
+      return NextResponse.json({
+        success: true,
+        crowdData: {
+          currentLevel,
+          lastUpdated,
+          estimatedWaitTime,
+          recentReports: reports.length
+        }
+      });
+    }
+    
+    // GET /api/stats - Dashboard stats
+    if (path === '/stats') {
+      const totalOffices = await database.collection('offices').countDocuments();
+      const totalReports = await database.collection('crowd_reports').countDocuments();
+      
+      // Get unique cities
+      const cities = await database.collection('offices').distinct('city');
+      
+      // Get reports from last 24 hours
+      const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      const reportsToday = await database.collection('crowd_reports')
+        .countDocuments({ reported_at: { $gte: oneDayAgo } });
+      
+      return NextResponse.json({
+        success: true,
+        stats: {
+          totalOffices,
+          totalReports,
+          cities: cities.length,
+          reportsToday
+        }
+      });
+    }
+    
+    // GET /api/cities - Get unique cities
+    if (path === '/cities') {
+      const cities = await database.collection('offices').distinct('city');
+      return NextResponse.json({ success: true, cities: cities.sort() });
+    }
+    
+    // GET /api/types - Get unique office types
+    if (path === '/types') {
+      const types = await database.collection('offices').distinct('type');
+      return NextResponse.json({ success: true, types: types.sort() });
+    }
+    
+    return NextResponse.json({ success: false, error: 'Endpoint not found' }, { status: 404 });
+    
+  } catch (error) {
+    console.error('GET Error:', error);
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+
+export async function POST(request) {
+  try {
+    const database = await connectDB();
+    const { pathname } = new URL(request.url);
+    const path = pathname.replace('/api', '');
+    const body = await request.json();
+    
+    // POST /api/offices - Add new office (admin)
+    if (path === '/offices') {
+      const { name, type, address, city, state } = body;
+      
+      if (!name || !type || !address || !city || !state) {
+        return NextResponse.json({ success: false, error: 'Missing required fields' }, { status: 400 });
+      }
+      
+      const newOffice = {
+        id: uuidv4(),
+        name,
+        type,
+        address,
+        city,
+        state,
+        created_at: new Date()
+      };
+      
+      await database.collection('offices').insertOne(newOffice);
+      
+      return NextResponse.json({ success: true, office: newOffice });
+    }
+    
+    // POST /api/offices/:id/crowd - Report crowd level
+    if (path.match(/^\/offices\/[^/]+\/crowd$/)) {
+      const id = path.split('/')[2];
+      const { crowd_level } = body;
+      
+      if (!crowd_level || !['LOW', 'MEDIUM', 'HIGH'].includes(crowd_level)) {
+        return NextResponse.json({ success: false, error: 'Invalid crowd level' }, { status: 400 });
+      }
+      
+      // Check if office exists
+      const office = await database.collection('offices').findOne({ id });
+      if (!office) {
+        return NextResponse.json({ success: false, error: 'Office not found' }, { status: 404 });
+      }
+      
+      const newReport = {
+        id: uuidv4(),
+        office_id: id,
+        crowd_level,
+        reported_at: new Date()
+      };
+      
+      await database.collection('crowd_reports').insertOne(newReport);
+      
+      return NextResponse.json({ success: true, report: newReport });
+    }
+    
+    return NextResponse.json({ success: false, error: 'Endpoint not found' }, { status: 404 });
+    
+  } catch (error) {
+    console.error('POST Error:', error);
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
+
+export async function DELETE(request) {
+  try {
+    const database = await connectDB();
+    const { pathname } = new URL(request.url);
+    const path = pathname.replace('/api', '');
+    
+    // DELETE /api/offices/:id - Delete office (admin)
+    if (path.match(/^\/offices\/[^/]+$/)) {
+      const id = path.split('/')[2];
+      
+      await database.collection('offices').deleteOne({ id });
+      await database.collection('crowd_reports').deleteMany({ office_id: id });
+      
+      return NextResponse.json({ success: true });
+    }
+    
+    return NextResponse.json({ success: false, error: 'Endpoint not found' }, { status: 404 });
+    
+  } catch (error) {
+    console.error('DELETE Error:', error);
+    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
+  }
+}
