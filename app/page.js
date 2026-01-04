@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Search, MapPin, Clock, Users, TrendingUp, Building2, FileText, CreditCard, AlertCircle, Plus, X } from 'lucide-react';
+import { Search, MapPin, Clock, Users, TrendingUp, Building2, FileText, CreditCard, AlertCircle, Plus, X, ShieldCheck, Award, Database, CheckCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
