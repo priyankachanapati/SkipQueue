@@ -27,6 +27,9 @@ export default function App() {
   const [addOfficeOpen, setAddOfficeOpen] = useState(false);
   const [reportingOffice, setReportingOffice] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [partners, setPartners] = useState([]);
+  const [dataMetrics, setDataMetrics] = useState(null);
+  const [verifyOfficeId, setVerifyOfficeId] = useState(null);
 
   // Fetch initial data
   useEffect(() => {
