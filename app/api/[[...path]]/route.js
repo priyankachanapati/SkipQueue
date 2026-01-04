@@ -226,6 +226,59 @@ export async function GET(request) {
       return NextResponse.json({ success: true, types: types.sort() });
     }
     
+    // GET /api/partners - Get government partners
+    if (path === '/partners') {
+      const partners = await database.collection('government_partners')
+        .find({ status: 'active' })
+        .sort({ name: 1 })
+        .toArray();
+      return NextResponse.json({ success: true, partners });
+    }
+    
+    // GET /api/verified-offices - Get only verified offices
+    if (path === '/verified-offices') {
+      const { searchParams } = new URL(request.url);
+      const city = searchParams.get('city');
+      
+      const query = { verified: true };
+      if (city) query.city = city;
+      
+      const offices = await database.collection('offices')
+        .find(query)
+        .sort({ city: 1, name: 1 })
+        .toArray();
+      
+      return NextResponse.json({ success: true, offices, count: offices.length });
+    }
+    
+    // GET /api/data-sources - Get data quality metrics
+    if (path === '/data-sources') {
+      const totalOffices = await database.collection('offices').countDocuments();
+      const verifiedOffices = await database.collection('offices').countDocuments({ verified: true });
+      
+      const totalReports = await database.collection('crowd_reports').countDocuments();
+      const officialReports = await database.collection('crowd_reports').countDocuments({ 
+        source: { $in: ['OFFICIAL', 'IOT', 'GOOGLE_MAPS'] } 
+      });
+      
+      return NextResponse.json({
+        success: true,
+        metrics: {
+          offices: {
+            total: totalOffices,
+            verified: verifiedOffices,
+            verificationRate: totalOffices > 0 ? ((verifiedOffices / totalOffices) * 100).toFixed(1) : 0
+          },
+          reports: {
+            total: totalReports,
+            official: officialReports,
+            crowdsourced: totalReports - officialReports,
+            officialRate: totalReports > 0 ? ((officialReports / totalReports) * 100).toFixed(1) : 0
+          }
+        }
+      });
+    }
+    
     return NextResponse.json({ success: false, error: 'Endpoint not found' }, { status: 404 });
     
   } catch (error) {
