@@ -20,12 +20,12 @@ async function connectDB() {
   }
 }
 
-// Sample offices data
+// Sample offices data with verification status
 const SAMPLE_OFFICES = [
-  // Delhi
-  { id: uuidv4(), name: 'Delhi RTO - Loni Road', type: 'RTO', address: 'Loni Road, Shahdara', city: 'Delhi', state: 'Delhi', created_at: new Date() },
-  { id: uuidv4(), name: 'Aadhaar Seva Kendra - Connaught Place', type: 'Aadhaar Center', address: 'Block A, Connaught Place', city: 'Delhi', state: 'Delhi', created_at: new Date() },
-  { id: uuidv4(), name: 'Passport Seva Kendra - Dwarka', type: 'Passport Seva Kendra', address: 'Sector 10, Dwarka', city: 'Delhi', state: 'Delhi', created_at: new Date() },
+  // Delhi - Some verified by government
+  { id: uuidv4(), name: 'Delhi RTO - Loni Road', type: 'RTO', address: 'Loni Road, Shahdara', city: 'Delhi', state: 'Delhi', verified: true, verified_by: 'Delhi Transport Department', verified_at: new Date(), government_id: 'DL-RTO-001', official_contact: { phone: '011-1234567', email: 'loniroad.rto@delhi.gov.in' }, created_at: new Date() },
+  { id: uuidv4(), name: 'Aadhaar Seva Kendra - Connaught Place', type: 'Aadhaar Center', address: 'Block A, Connaught Place', city: 'Delhi', state: 'Delhi', verified: false, created_at: new Date() },
+  { id: uuidv4(), name: 'Passport Seva Kendra - Dwarka', type: 'Passport Seva Kendra', address: 'Sector 10, Dwarka', city: 'Delhi', state: 'Delhi', verified: true, verified_by: 'Ministry of External Affairs', verified_at: new Date(), government_id: 'PSK-DL-001', official_contact: { phone: '011-9876543', email: 'dwarka.psk@mea.gov.in' }, created_at: new Date() },
   
   // Mumbai
   { id: uuidv4(), name: 'Mumbai RTO - Andheri', type: 'RTO', address: 'Andheri East', city: 'Mumbai', state: 'Maharashtra', created_at: new Date() },
