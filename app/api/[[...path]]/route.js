@@ -320,7 +320,7 @@ export async function POST(request) {
     // POST /api/offices/:id/crowd - Report crowd level
     if (path.match(/^\/offices\/[^/]+\/crowd$/)) {
       const id = path.split('/')[2];
-      const { crowd_level } = body;
+      const { crowd_level, source = 'CROWDSOURCED', api_key } = body;
       
       if (!crowd_level || !['LOW', 'MEDIUM', 'HIGH'].includes(crowd_level)) {
         return NextResponse.json({ success: false, error: 'Invalid crowd level' }, { status: 400 });
@@ -332,10 +332,24 @@ export async function POST(request) {
         return NextResponse.json({ success: false, error: 'Office not found' }, { status: 404 });
       }
       
+      // Verify API key for official reports
+      let verified = false;
+      let verified_by = null;
+      if (source !== 'CROWDSOURCED' && api_key) {
+        const apiKeyDoc = await database.collection('api_keys').findOne({ key: api_key, active: true });
+        if (apiKeyDoc) {
+          verified = true;
+          verified_by = apiKeyDoc.partner_name;
+        }
+      }
+      
       const newReport = {
         id: uuidv4(),
         office_id: id,
         crowd_level,
+        source: source,
+        verified: verified,
+        verified_by: verified_by,
         reported_at: new Date()
       };
       
