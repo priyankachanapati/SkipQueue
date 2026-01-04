@@ -62,6 +62,39 @@ async function initializeData() {
     await offices.insertMany(SAMPLE_OFFICES);
     console.log('✅ Sample offices initialized');
   }
+  
+  // Initialize government partners collection
+  const partners = database.collection('government_partners');
+  const partnerCount = await partners.countDocuments();
+  if (partnerCount === 0) {
+    await partners.insertMany([
+      {
+        id: uuidv4(),
+        name: 'Delhi Transport Department',
+        department: 'State Transport',
+        state: 'Delhi',
+        contact_email: 'admin@delhitransport.gov.in',
+        contact_phone: '011-1234567',
+        api_enabled: true,
+        verified_offices_count: 0,
+        partnership_date: new Date(),
+        status: 'active'
+      },
+      {
+        id: uuidv4(),
+        name: 'Ministry of External Affairs',
+        department: 'Passport Services',
+        state: 'All India',
+        contact_email: 'passportservices@mea.gov.in',
+        contact_phone: '1800-PASSPORT',
+        api_enabled: true,
+        verified_offices_count: 0,
+        partnership_date: new Date(),
+        status: 'active'
+      }
+    ]);
+    console.log('✅ Government partners initialized');
+  }
 }
 
 // Initialize on startup
