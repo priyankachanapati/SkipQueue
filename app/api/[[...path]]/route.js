@@ -358,6 +358,129 @@ export async function POST(request) {
       return NextResponse.json({ success: true, report: newReport });
     }
     
+    // POST /api/offices/:id/verify - Verify an office (admin)
+    if (path.match(/^\/offices\/[^/]+\/verify$/)) {
+      const id = path.split('/')[2];
+      const { verified_by, government_id, official_contact } = body;
+      
+      if (!verified_by) {
+        return NextResponse.json({ success: false, error: 'verified_by is required' }, { status: 400 });
+      }
+      
+      const result = await database.collection('offices').updateOne(
+        { id },
+        { 
+          $set: { 
+            verified: true, 
+            verified_by, 
+            verified_at: new Date(),
+            government_id: government_id || null,
+            official_contact: official_contact || null
+          } 
+        }
+      );
+      
+      if (result.matchedCount === 0) {
+        return NextResponse.json({ success: false, error: 'Office not found' }, { status: 404 });
+      }
+      
+      return NextResponse.json({ success: true, message: 'Office verified successfully' });
+    }
+    
+    // POST /api/partners - Add government partner (admin)
+    if (path === '/partners') {
+      const { name, department, state, contact_email, contact_phone } = body;
+      
+      if (!name || !department || !state) {
+        return NextResponse.json({ success: false, error: 'Missing required fields' }, { status: 400 });
+      }
+      
+      const newPartner = {
+        id: uuidv4(),
+        name,
+        department,
+        state,
+        contact_email,
+        contact_phone,
+        api_enabled: false,
+        verified_offices_count: 0,
+        partnership_date: new Date(),
+        status: 'active'
+      };
+      
+      await database.collection('government_partners').insertOne(newPartner);
+      
+      return NextResponse.json({ success: true, partner: newPartner });
+    }
+    
+    // POST /api/partners/:id/api-key - Generate API key for partner (admin)
+    if (path.match(/^\/partners\/[^/]+\/api-key$/)) {
+      const partnerId = path.split('/')[2];
+      
+      const partner = await database.collection('government_partners').findOne({ id: partnerId });
+      if (!partner) {
+        return NextResponse.json({ success: false, error: 'Partner not found' }, { status: 404 });
+      }
+      
+      // Generate API key
+      const apiKey = `gov_${uuidv4().replace(/-/g, '')}`;
+      
+      await database.collection('api_keys').insertOne({
+        id: uuidv4(),
+        key: apiKey,
+        partner_id: partnerId,
+        partner_name: partner.name,
+        created_at: new Date(),
+        active: true
+      });
+      
+      // Enable API for partner
+      await database.collection('government_partners').updateOne(
+        { id: partnerId },
+        { $set: { api_enabled: true } }
+      );
+      
+      return NextResponse.json({ success: true, api_key: apiKey, message: 'API key generated successfully' });
+    }
+    
+    // POST /api/bulk-reports - Bulk upload reports from government sources
+    if (path === '/bulk-reports') {
+      const { reports, api_key } = body;
+      
+      if (!api_key) {
+        return NextResponse.json({ success: false, error: 'API key required' }, { status: 401 });
+      }
+      
+      // Verify API key
+      const apiKeyDoc = await database.collection('api_keys').findOne({ key: api_key, active: true });
+      if (!apiKeyDoc) {
+        return NextResponse.json({ success: false, error: 'Invalid API key' }, { status: 401 });
+      }
+      
+      if (!reports || !Array.isArray(reports) || reports.length === 0) {
+        return NextResponse.json({ success: false, error: 'Reports array required' }, { status: 400 });
+      }
+      
+      // Process bulk reports
+      const processedReports = reports.map(report => ({
+        id: uuidv4(),
+        office_id: report.office_id,
+        crowd_level: report.crowd_level,
+        source: report.source || 'OFFICIAL',
+        verified: true,
+        verified_by: apiKeyDoc.partner_name,
+        reported_at: report.reported_at ? new Date(report.reported_at) : new Date()
+      }));
+      
+      await database.collection('crowd_reports').insertMany(processedReports);
+      
+      return NextResponse.json({ 
+        success: true, 
+        message: `${processedReports.length} reports uploaded successfully`,
+        count: processedReports.length
+      });
+    }
+    
     return NextResponse.json({ success: false, error: 'Endpoint not found' }, { status: 404 });
     
   } catch (error) {
